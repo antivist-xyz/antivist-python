@@ -196,6 +196,17 @@ class AntivistClient:
             ),
         )
 
+    def get_order(self, order_id: int):
+        """
+        Return the confirmed state of an individual order
+        belonging to the authenticated trading account.
+        """
+
+        return self._request(
+            "GET",
+            f"/api/match-engine/orders/{order_id}/",
+        )
+
     def cancel_order(self, order_id: int):
         """
         Cancel an open order owned by the authenticated trading account.
