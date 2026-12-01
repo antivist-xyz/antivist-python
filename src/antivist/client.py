@@ -233,13 +233,36 @@ class AntivistClient:
             "/api/trading-accounts/positions/",
         )
 
-    def get_executions(self):
+    def get_executions(
+        self,
+        *,
+        limit: int | None = None,
+        order_id: int | None = None,
+        after_execution_id: int | None = None,
+    ):
         """
         Return executions for the authenticated trading account.
+
+        Without a cursor, return the most recent executions.
+        With a cursor, return subsequent executions
+        in ascending execution ID order.
         """
+
+        params = {}
+
+        if limit is not None:
+            params["limit"] = limit
+
+        if order_id is not None:
+            params["order_id"] = order_id
+
+        if after_execution_id is not None:
+            params["after_execution_id"] = after_execution_id
+
         return self._request(
             "GET",
             "/api/trading-accounts/executions/",
+            params=params,
         )
 
     def get_trades(self):
