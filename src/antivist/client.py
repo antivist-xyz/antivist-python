@@ -312,13 +312,14 @@ class AntivistClient:
             "/api/trading-accounts/pnl-history/",
         )
 
-    def get_portfolio(self):
+    def get_portfolio(self, period: str = "24h"):
         """
         Return portfolio metrics for the authenticated trading account.
         """
         return self._request(
             "GET",
             "/api/trading-accounts/portfolio/",
+            params={"period": period},
         )
 
     def get_volume(self):
@@ -383,6 +384,10 @@ class AntivistClient:
             "GET",
             "/api/trading-accounts/risk/",
         )
+
+    def get_account_risk(self):
+        """Return the authenticated account's collateral and margin."""
+        return self.get_risk()
 
     def create_conditional_exits(
         self,

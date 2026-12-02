@@ -827,20 +827,15 @@ def test_get_pnl_history_calls_pnl_history_endpoint():
     }
 
 
-def test_get_portfolio_calls_portfolio_endpoint():
+@pytest.mark.parametrize("kwargs, period", [({}, "24h"), ({"period": "7d"}, "7d")])
+def test_get_portfolio_calls_portfolio_endpoint(kwargs, period):
+    payload = {"period": period, "pnl": "-1.50", "volume": "50", "total_equity": "100"}
+
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.method == "GET"
         assert request.url.path == "/api/trading-accounts/portfolio/"
-
-        return httpx.Response(
-            200,
-            json={
-                "ok": True,
-                "portfolio": {},
-            },
-        )
-
-    transport = httpx.MockTransport(handler)
+        assert request.url.params["period"] == period
+        return httpx.Response(200, json=payload)
 
     client = AntivistClient(
         base_url="https://testnet.antivist.xyz",
@@ -849,18 +844,11 @@ def test_get_portfolio_calls_portfolio_endpoint():
     )
 
     client._http.close()
-    client._http = httpx.Client(
+    with httpx.Client(
         base_url=client.base_url,
-        timeout=client.timeout,
-        transport=transport,
-    )
-
-    response = client.get_portfolio()
-
-    assert response == {
-        "ok": True,
-        "portfolio": {},
-    }
+        transport=httpx.MockTransport(handler),
+    ) as client._http:
+        assert client.get_portfolio(**kwargs) == payload
 
 
 def test_get_volume_calls_volume_endpoint():
@@ -1036,7 +1024,8 @@ def test_get_market_trades_calls_public_trades_endpoint():
 
     assert response["ok"] is True
 
-def test_get_risk_calls_risk_endpoint():
+@pytest.mark.parametrize("method", ["get_risk", "get_account_risk"])
+def test_get_risk_calls_risk_endpoint(method):
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.method == "GET"
         assert request.url.path == "/api/trading-accounts/risk/"
@@ -1067,7 +1056,7 @@ def test_get_risk_calls_risk_endpoint():
         transport=transport,
     )
 
-    response = client.get_risk()
+    response = getattr(client, method)()
 
     assert response == {
         "ok": True,
