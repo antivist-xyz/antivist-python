@@ -33,6 +33,13 @@ class AntivistClient:
             timeout=self.timeout,
         )
 
+    def close(self) -> None:
+        """
+        Close the underlying HTTP client and release
+        its connection pool.
+        """
+        self._http.close()    
+
     def _request(
         self,
         method: str,

@@ -1152,3 +1152,16 @@ def test_get_order_history_exact_client_order_id_query():
     with httpx.Client(base_url=client.base_url, transport=httpx.MockTransport(handler)) as transport:
         client._http = transport
         assert client.get_order_history(client_order_id="EVE +/123")["lookup_status"] == "PENDING"
+
+def test_client_close():
+    client = AntivistClient(
+        base_url="https://example.com",
+        api_key="test-key",
+        api_secret="test-secret",
+    )
+
+    assert not client._http.is_closed
+
+    client.close()
+
+    assert client._http.is_closed
