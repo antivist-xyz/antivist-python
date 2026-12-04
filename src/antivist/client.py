@@ -285,13 +285,14 @@ class AntivistClient:
             "/api/trading-accounts/trades/",
         )
 
-    def get_order_history(self):
+    def get_order_history(self, *, client_order_id: str | None = None):
         """
-        Return order history for the authenticated trading account.
+        Return recent history or look up an exact client order ID.
         """
         return self._request(
             "GET",
             "/api/trading-accounts/order-history/",
+            params={"client_order_id": client_order_id} if client_order_id is not None else None,
         )
 
     def get_funding_history(self):

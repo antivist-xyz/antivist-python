@@ -724,6 +724,8 @@ def test_get_order_history_calls_order_history_endpoint():
         assert request.method == "GET"
         assert request.url.path == "/api/trading-accounts/order-history/"
 
+        assert not request.url.query
+
         return httpx.Response(
             200,
             json={
@@ -1130,3 +1132,23 @@ def test_get_market_preserves_polymarket_oracle_sources():
         ["outcomes"][2]["token_id"]
         == "token-juventus"
     )
+
+
+def test_get_order_history_exact_client_order_id_query():
+    def handler(request):
+        assert request.method == "GET"
+        assert request.url.path == "/api/trading-accounts/order-history/"
+        assert dict(request.url.params) == {"client_order_id": "EVE +/123"}
+        assert "X-Antivist-Signature" in request.headers
+        return httpx.Response(200, json={
+            "ok": True, "account_id": 42, "client_order_id": "EVE +/123",
+            "lookup_status": "PENDING", "order_history": [],
+        })
+
+    client = AntivistClient(
+        base_url="https://testnet.antivist.xyz", api_key="fixture", api_secret="test-secret",
+    )
+    client._http.close()
+    with httpx.Client(base_url=client.base_url, transport=httpx.MockTransport(handler)) as transport:
+        client._http = transport
+        assert client.get_order_history(client_order_id="EVE +/123")["lookup_status"] == "PENDING"
