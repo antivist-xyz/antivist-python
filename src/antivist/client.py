@@ -364,6 +364,23 @@ class AntivistClient:
             f"/api/markets/{slug}/",
         )
 
+    def get_market_lifecycle(self):
+        """
+        Return lightweight operational state for all markets.
+
+        Includes:
+        - Market identity and slug.
+        - Trading status.
+        - Current fixture identity and status.
+
+        Intended for continuous lifecycle monitoring
+        without retrieving full market metadata.
+        """
+        return self._request(
+            "GET",
+            "/api/markets/lifecycle/",
+        )
+
     def get_market_mark(self, slug: str):
         """
         Return the persisted mark price and its metadata.

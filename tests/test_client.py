@@ -1229,3 +1229,60 @@ def test_get_market_preserves_structured_fixture_identity():
 
     finally:
         client.close()    
+
+def test_get_market_lifecycle():
+
+    expected = {
+        "markets": [
+            {
+                "market_id": 2,
+                "slug": "juventus",
+                "trading_status": "OPEN",
+                "fixture_id": 29,
+                "fixture_status": "NS",
+            },
+            {
+                "market_id": 5,
+                "slug": "manchester-united",
+                "trading_status": "OPEN",
+                "fixture_id": 27,
+                "fixture_status": "PST",
+            },
+            {
+                "market_id": 1,
+                "slug": "test-market",
+                "trading_status": "CLOSED",
+                "fixture_id": None,
+                "fixture_status": None,
+            },
+        ],
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+
+        assert request.method == "GET"
+        assert request.url.path == "/api/markets/lifecycle/"
+
+        return httpx.Response(
+            200,
+            json=expected,
+        )
+
+    client = AntivistClient(
+        base_url="https://testnet.antivist.xyz",
+        api_key="antv_test",
+        api_secret="test-secret",
+    )
+
+    client._http.close()
+
+    client._http = httpx.Client(
+        base_url=client.base_url,
+        timeout=client.timeout,
+        transport=httpx.MockTransport(handler),
+    )
+
+    try:
+        assert client.get_market_lifecycle() == expected
+    finally:
+        client.close()        
