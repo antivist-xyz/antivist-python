@@ -1165,3 +1165,67 @@ def test_client_close():
     client.close()
 
     assert client._http.is_closed
+
+def test_get_market_preserves_structured_fixture_identity():
+
+    expected_fixture = {
+        "fixture_id": 123,
+        "fixture_status": "NS",
+        "fixture_label": "Barcelona vs Celta Vigo",
+        "kickoff_at": "2026-12-05T20:00:00+00:00",
+        "home_team": {
+            "id": 10,
+            "name": "Barcelona",
+            "slug": "barcelona",
+            "aliases": ["FC Barcelona"],
+        },
+        "away_team": {
+            "id": 20,
+            "name": "Celta Vigo",
+            "slug": "celta-vigo",
+            "aliases": [
+                "Celta de Vigo",
+                "RC Celta de Vigo",
+            ],
+        },
+        "oracle_anchor": "1093.44327",
+        "pf_win": "16.40165",
+        "pf_draw": "-16.40165",
+        "pf_loss": "-32.80330",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+
+        assert request.method == "GET"
+        assert request.url.path == "/api/markets/barcelona/"
+
+        return httpx.Response(
+            200,
+            json={
+                "id": 3,
+                "market_name": "BARCA-USDC",
+                "next_fixture": expected_fixture,
+            },
+        )
+
+    client = AntivistClient(
+        base_url="https://testnet.antivist.xyz",
+        api_key="antv_test",
+        api_secret="test-secret",
+    )
+
+    client.close()
+
+    client._http = httpx.Client(
+        base_url=client.base_url,
+        timeout=client.timeout,
+        transport=httpx.MockTransport(handler),
+    )
+
+    try:
+        response = client.get_market("barcelona")
+
+        assert response["next_fixture"] == expected_fixture
+
+    finally:
+        client.close()    

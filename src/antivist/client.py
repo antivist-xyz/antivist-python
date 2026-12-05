@@ -351,6 +351,13 @@ class AntivistClient:
     def get_market(self, slug: str):
         """
         Return metadata for a single Antivist market.
+
+        When available, next_fixture includes:
+        - Fixture identity and status.
+        - Scheduled kickoff timestamp.
+        - Canonical home and away team identities.
+        - Team aliases.
+        - Oracle anchor and scenario pricing parameters.
         """
         return self._request(
             "GET",
