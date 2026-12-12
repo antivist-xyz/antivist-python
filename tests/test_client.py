@@ -6,6 +6,8 @@ import pytest
 
 from antivist import AntivistAPIError, AntivistClient
 
+from unittest.mock import patch
+
 
 def test_request_sends_signed_json_request():
     captured_request = {}
@@ -1286,3 +1288,130 @@ def test_get_market_lifecycle():
         assert client.get_market_lifecycle() == expected
     finally:
         client.close()        
+
+def test_submit_market_order():
+
+    client = AntivistClient(
+        base_url="https://testnet.antivist.xyz",
+        api_key="test-key",
+        api_secret="test-secret",
+    )
+
+    with patch.object(client, "_request") as request:
+
+        request.return_value = {"ok": True}
+
+        response = client.submit_market_order(
+            market_id=2,
+            side="BUY",
+            quantity="0.100",
+        )
+
+        request.assert_called_once_with(
+            "POST",
+            "/api/match-engine/orders/",
+            json_body={
+                "market_id": 2,
+                "order_type": "MARKET",
+                "side": "BUY",
+                "quantity": "0.100",
+                "leverage": "1",
+                "reduce_only": False,
+                "post_only": False,
+            },
+        )
+
+        assert response == {"ok": True}    
+
+def test_submit_reduce_only_market_order():
+
+    client = AntivistClient(
+        base_url="https://testnet.antivist.xyz",
+        api_key="test-key",
+        api_secret="test-secret",
+    )
+
+    with patch.object(client, "_request") as request:
+
+        client.submit_market_order(
+            market_id=2,
+            side="SELL",
+            quantity="0.100",
+            reduce_only=True,
+        )
+
+        body = request.call_args.kwargs["json_body"]
+
+        assert body["order_type"] == "MARKET"
+        assert body["side"] == "SELL"
+        assert body["reduce_only"] is True
+        assert body["post_only"] is False
+        assert "price" not in body            
+
+def test_submit_market_order_with_slippage():
+
+    client = AntivistClient(
+        base_url="https://testnet.antivist.xyz",
+        api_key="test-key",
+        api_secret="test-secret",
+    )
+
+    with patch.object(client, "_request") as request:
+
+        client.submit_market_order(
+            market_id=2,
+            side="BUY",
+            quantity="0.100",
+            max_slippage="0.05",
+        )
+
+        body = request.call_args.kwargs["json_body"]
+
+        assert body["max_slippage"] == "0.05"
+        assert "price" not in body        
+
+def test_submit_market_order_with_client_order_id():
+
+    client = AntivistClient(
+        base_url="https://testnet.antivist.xyz",
+        api_key="test-key",
+        api_secret="test-secret",
+    )
+
+    with patch.object(client, "_request") as request:
+
+        client.submit_market_order(
+            market_id=2,
+            side="BUY",
+            quantity="0.100",
+            client_order_id="ghost-test-001",
+        )
+
+        body = request.call_args.kwargs["json_body"]
+
+        assert (
+            body["client_order_id"]
+            == "ghost-test-001"
+        )        
+
+def test_market_order_uses_server_default_slippage():
+
+    client = AntivistClient(
+        base_url="https://testnet.antivist.xyz",
+        api_key="test-key",
+        api_secret="test-secret",
+    )
+
+    with patch.object(client, "_request") as request:
+
+        client.submit_market_order(
+            market_id=2,
+            side="BUY",
+            quantity="0.100",
+        )
+
+        body = request.call_args.kwargs["json_body"]
+
+        assert "max_slippage" not in body
+        assert "price" not in body
+        assert "client_order_id" not in body        
