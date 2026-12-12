@@ -170,6 +170,46 @@ class AntivistClient:
             json_body=body,
         )
 
+    def submit_market_order(
+        self,
+        *,
+        market_id: int,
+        side: str,
+        quantity: str,
+        leverage: str = "1",
+        reduce_only: bool = False,
+        max_slippage: str | None = None,
+        client_order_id: str | None = None,
+    ):
+        """
+        Submit a market order to Antivist.
+
+        Market orders execute immediately against
+        available liquidity, subject to server-side
+        slippage and risk constraints.
+        """
+        body = {
+            "market_id": market_id,
+            "order_type": "MARKET",
+            "side": side,
+            "quantity": quantity,
+            "leverage": leverage,
+            "reduce_only": reduce_only,
+            "post_only": False,
+        }
+
+        if max_slippage is not None:
+            body["max_slippage"] = max_slippage
+
+        if client_order_id is not None:
+            body["client_order_id"] = client_order_id
+
+        return self._request(
+            "POST",
+            "/api/match-engine/orders/",
+            json_body=body,
+        )
+
     def submit_orders(self, orders: list[dict]):
         """
         Submit multiple orders in a single request.
